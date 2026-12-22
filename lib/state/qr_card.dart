@@ -1,0 +1,157 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../constants.dart';
+import '../models/scooter_model.dart';
+import '../models/vehicle_data.dart';
+import '../providers/mock_provider.dart';
+import '../providers/stock_profile.dart';
+import '../services/analytics_logger.dart';
+import '../services/build_info.dart';
+import '../services/platform_provider.dart';
+import 'riding_lockout.dart';
+import 'scooter_capabilities.dart';
+import 'usage_ping.dart';
+
+/// A web address shown as a QR code for the rider's phone (`QrCardDialog`):
+/// a link is not something anyone can follow from a scooter.
+class QrCard {
+  const QrCard({
+    required this.id,
+    required this.title,
+    required this.caption,
+    required this.url,
+    required this.shown,
+  });
+
+  /// For the log.
+  final String id;
+  final String title;
+  final String caption;
+
+  /// What the code holds.
+  final String url;
+
+  /// The address as printed under the caption.
+  final String shown;
+}
+
+/// The QR card on screen, or null. Closed when riding starts and at a lock.
+/// It opens from the error and start-up screens, which stand over the lock
+/// screen themselves, so a locked scooter does not refuse it.
+final qrCardProvider = NotifierProvider<QrCardNotifier, QrCard?>(
+  QrCardNotifier.new,
+);
+
+class QrCardNotifier extends Notifier<QrCard?> {
+  @override
+  QrCard? build() {
+    onRidingLockout(ref, close);
+    onLock(ref, close);
+    return null;
+  }
+
+  void show(QrCard card, {required String from}) {
+    uiTap('qr-card', {'card': card.id, 'from': from});
+    state = card;
+  }
+
+  String _reportIssueUrlNow() {
+    final device = ref.read(platformServiceProvider).deviceInfo();
+    return reportIssueUrlFor(
+      ref.read(vehicleProvider),
+      ref.read(scooterCapabilitiesProvider).software,
+      android: device['release'] ?? '',
+      screen: hardwareFacts(device)['screen'] ?? '',
+    );
+  }
+
+  /// A new issue, with the scooter as it is now filled in.
+  void reportIssue({required String from}) => show(
+    QrCard(
+      id: 'report-issue',
+      title: 'Report an issue',
+      caption: 'Scan with your phone to open a new issue on GitHub. The OpenDash and MoveOS versions and the scooter model are filled in; nothing that identifies you or your scooter is.',
+      url: _reportIssueUrlNow(),
+      shown: issuesUrl,
+    ),
+    from: from,
+  );
+
+  /// RITDASH support/community link (no OTA update prompt).
+  void companionApp({required String from}) => show(
+    const QrCard(
+      id: 'ritdash-support',
+      title: 'RITDASH support',
+      caption: 'Scan with your phone camera for RITDASH support, updates, and community help.',
+      url: 'https://t.me/+iMRSQNriWHYzOWE9',
+      shown: 't.me/+iMRSQNriWHYzOWE9',
+    ),
+    from: from,
+  );
+
+  void close() => state = null;
+}
+
+/// A new issue with what is needed to read it filled in: the OpenDash build,
+/// the scooter's model and generation, MoveOS and the stock service build.
+/// Nothing that identifies the rider or the vehicle (no VIN, name, phone,
+/// place); the rider adds what they choose on the phone.
+String reportIssueUrl({
+  String model = '',
+  String generation = '',
+  String moveOs = '',
+  String osLabel = 'MoveOS',
+  String stockService = '',
+}) {
+  final lines = [
+    'OpenDash: ${BuildInfo.label}',
+    if (model.isNotEmpty) 'Scooter: $model',
+    if (generation.isNotEmpty) 'Generation: $generation',
+    if (moveOs.isNotEmpty) '$osLabel: $moveOs',
+    if (stockService.isNotEmpty) 'Stock service: $stockService',
+  ];
+  return 'https://$issuesUrl/new?body=${Uri.encodeComponent('${lines.join('\n')}\n\nWhat happened:\n')}';
+}
+
+/// "Gen 1" from a recorded build's name (`gen1-moveos4-hhmis-4.6.14`), or
+/// empty for a build nobody has recorded.
+String generationOf(String recordedName) {
+  final m = RegExp(r'^gen(\d+)-').firstMatch(recordedName);
+  return m == null ? '' : 'Gen ${m[1]}';
+}
+
+/// [reportIssueUrl] for the scooter OpenDash is on now; on the mock, the
+/// OpenDash build alone. The generation is the head unit's ([android],
+/// [screen]), as in the usage ping ([generationFor]).
+String reportIssueUrlFor(
+  VehicleData v,
+  StockIdentity? software, {
+  String android = '',
+  String screen = '',
+}) {
+  if (!v.hhmisBacked) return reportIssueUrl();
+  return reportIssueUrl(
+    model: v.vehicleType == null
+        ? ''
+        : ScooterModel.nameFor(v.vehicleType) ?? 'type ${v.vehicleType}',
+    generation: switch (generationFor(
+      software,
+      android: android,
+      screen: screen,
+      vehicleType: v.vehicleType,
+    )) {
+      '' => '',
+      final g => 'Gen $g',
+    },
+    moveOs: v.moveOsVersion,
+    // On a Gen 3 the version file says 7.1.x on a scooter sold as MoveOS 5,
+    // as in Settings.
+    osLabel: StockProfile.of(software).osVersionLabel,
+    stockService: software == null
+        ? ''
+        : [
+            software.version,
+            if (software.name.isNotEmpty) '(${software.name})',
+          ].join(' '),
+  );
+}

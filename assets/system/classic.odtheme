@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "id": "classic",
+ "version": 1,
+ "name": "Classic",
+ "blurb": "The familiar dial, mode ladder and trip strip",
+ "credits": {
+  "author": "Abhijith Vijayan",
+  "license": "GPL-3.0-or-later"
+ },
+ "appearance": "both",
+ "ownPicture": true,
+ "palettes": [
+  {"id":"dark","name":"Dark","light":false,"colors":{"ink":"#05070A","inkLift":"#0B0E13","bone":"#ECEEF1","ash":"#8A919C","slate":"#232932","eco":"#35D39E","normal":"#78AEFF","sport":"#FF7A1A","hyper":"#D65CFF","charging":"#4CE0D2","parked":"#6E7886","critical":"#FF3B4E","warning":"#FFC53D","diy":"#F0559A"}},
+  {"id":"midnight","name":"Midnight","light":false,"colors":{"ink":"#0A0A14","inkLift":"#10101E","bone":"#D8DCE6","ash":"#787E98","slate":"#1E1E32","eco":"#2EC48A","normal":"#6B9EFF","sport":"#FF6B2C","hyper":"#C44DFF","charging":"#40D6C8","parked":"#5C6278","critical":"#FF3040","warning":"#FFB830","diy":"#E0457B"}},
+  {"id":"ember","name":"Ember","light":false,"colors":{"ink":"#0C0806","inkLift":"#141008","bone":"#F0E8DC","ash":"#9A8E7E","slate":"#2A2218","eco":"#4EC87A","normal":"#E8A040","sport":"#FF5522","hyper":"#E04CC8","charging":"#60C8A0","parked":"#7A6E5E","critical":"#FF2828","warning":"#FFF04A","diy":"#E0457B"}},
+  {"id":"carbon-gt","name":"Carbon GT","light":false,"colors":{"ink":"#090A0D","inkLift":"#14171E","bone":"#F5F7FA","ash":"#8C95A6","slate":"#292F3B","eco":"#2ED573","normal":"#FFB020","sport":"#FF6A00","hyper":"#FF2D55","charging":"#38BDF8","parked":"#6C7485","critical":"#FF3B30","warning":"#FFCC00","diy":"#F0559A"}},
+  {"id":"neon-pulse","name":"Neon Pulse","light":false,"colors":{"ink":"#060814","inkLift":"#0F142B","bone":"#EEF6FF","ash":"#7C8FB8","slate":"#23305E","eco":"#00FFA3","normal":"#00F0FF","sport":"#9B6BFF","hyper":"#FF2E93","charging":"#38F9D7","parked":"#5D6B94","critical":"#FF3366","warning":"#FFD166","diy":"#F080F0"}},
+  {"id":"emerald-stealth","name":"Emerald Stealth","light":false,"colors":{"ink":"#050B08","inkLift":"#0D1A14","bone":"#ECFDF5","ash":"#7EA695","slate":"#1F3B2E","eco":"#22E58B","normal":"#38BDF8","sport":"#F59E0B","hyper":"#A855F7","charging":"#6EF3B5","parked":"#5A7A6B","critical":"#FF4D4F","warning":"#FBBF24","diy":"#E0457B"}},
+  {"id":"crimson-track","name":"Crimson Track","light":false,"colors":{"ink":"#0D0709","inkLift":"#1A0F13","bone":"#FFF1F2","ash":"#A8858B","slate":"#3A2228","eco":"#4ADE80","normal":"#FF47C2","sport":"#FF5536","hyper":"#FF9500","charging":"#38BDF8","parked":"#7D5F66","critical":"#FF1744","warning":"#FFA726","diy":"#F0559A"}},
+  {"id":"light","name":"Light","light":true,"colors":{"ink":"#F2F4F7","inkLift":"#FFFFFF","bone":"#1A1D23","ash":"#686E7C","slate":"#E5E7EB","eco":"#1E9D6F","normal":"#4A8AE6","sport":"#E5651A","hyper":"#B84CE0","charging":"#2C9A91","parked":"#838B9A","critical":"#D52222","warning":"#A55A05","diy":"#B0245A"}},
+  {"id":"glacier-light","name":"Glacier Light","light":true,"colors":{"ink":"#EAF1F8","inkLift":"#FFFFFF","bone":"#0B1220","ash":"#4B5C74","slate":"#CBD7E6","eco":"#059669","normal":"#0066FF","sport":"#EA580C","hyper":"#9333EA","charging":"#0891B2","parked":"#798BA2","critical":"#C81E1E","warning":"#AF5109","diy":"#B0245A"}}
+ ],
+ "background": {"color":"ink"},
+ "host": {
+  "statusStrip":"top",
+  "quickControls":"topPull",
+  "appsEntry":["swipeUp"],
+  "telltales":"belowStatus",
+  "nav":"bar",
+  "shade":{},
+  "badge":{"top":614},
+  "noticeAt":[72,612],
+  "tourMode":"the ladder at the left"
+ },
+ "dash": {"elements": [
+  {"kind":"classic","name":"speedDial","rect":[300,90,680,560]},
+  {"kind":"classic","name":"powerBar","rect":[300,548,680,80]},
+  {"kind":"classic","name":"stateWordmark","rect":[300,588,680,40]},
+  {"kind":"classic","name":"modeLadder","rect":[72,120,200,360]},
+  {"kind":"classic","name":"leftKeys","rect":[72,492,228,108],"gap":12},
+  {"kind":"classic","name":"resumeProjection","rect":[72,612,228,56]},
+  {"kind":"classic","name":"widgetPages","rect":[960,100,300,560]},
+  {"kind":"classic","name":"tripStrip","rect":[0,668,1280,100]}
+ ]}
+}

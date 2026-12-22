@@ -1,0 +1,420 @@
+import 'package:fake_async/fake_async.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ritdash_hmi/main.dart';
+import 'package:ritdash_hmi/models/vehicle_data.dart';
+import 'package:ritdash_hmi/providers/mock_provider.dart';
+import 'package:ritdash_hmi/screens/settings/widgets.dart';
+import 'package:ritdash_hmi/state/alert_state.dart';
+import 'package:ritdash_hmi/state/apps_state.dart';
+import 'package:ritdash_hmi/state/crash_recovery.dart';
+import 'package:ritdash_hmi/state/media_state.dart';
+import 'package:ritdash_hmi/state/ota_state.dart';
+import 'package:ritdash_hmi/state/safety_watchdog.dart';
+import 'package:ritdash_hmi/state/screen_state.dart';
+import 'package:ritdash_hmi/state/settings_state.dart';
+import 'package:ritdash_hmi/state/toast_state.dart';
+import 'package:ritdash_hmi/theme/colors.dart';
+import 'package:ritdash_hmi/widgets/indicators/mode_ladder.dart';
+import 'package:ritdash_hmi/widgets/indicators/turn_arrow.dart';
+import 'package:ritdash_hmi/widgets/status_bar/status_bar.dart';
+
+void main() {
+  void withApp(
+    void Function(FakeAsync async, ProviderContainer c, VehicleNotifier v) body,
+  ) {
+    fakeAsync((async) {
+      final c = ProviderContainer();
+      for (final p in [
+        sessionProvider,
+        toastProvider,
+        safetyWatchdogProvider,
+        dismissedAlertsProvider,
+        alertCycleProvider,
+        settingsScreenOpenProvider,
+        appLauncherOpenProvider,
+        diagnosticsOpenProvider,
+        btScreenOpenProvider,
+        otaScreenOpenProvider,
+        licensesScreenOpenProvider,
+      ]) {
+        c.listen(p, (_, _) {});
+      }
+      final v = c.read(vehicleProvider.notifier);
+      v.setConnected(true);
+      v.setLocked(false);
+      async.elapse(const Duration(seconds: 5));
+      body(async, c, v);
+      c.dispose();
+    });
+  }
+
+  Set<AlertKind> visible(ProviderContainer c) =>
+      c.read(visibleAlertsProvider).map((a) => a.kind).toSet();
+
+  group('state', () {
+    test('opening a top-level screen closes every other sub-screen', () {
+      withApp((async, c, v) {
+        c.read(settingsScreenOpenProvider.notifier).open();
+        c.read(appLauncherOpenProvider.notifier).open();
+        expect(c.read(appLauncherOpenProvider), isTrue);
+        expect(c.read(settingsScreenOpenProvider), isFalse);
+        c.read(settingsScreenOpenProvider.notifier).open();
+        expect(c.read(settingsScreenOpenProvider), isTrue);
+        expect(c.read(appLauncherOpenProvider), isFalse);
+      });
+    });
+
+    test('children keep settings underneath but replace each other', () {
+      withApp((async, c, v) {
+        c.read(settingsScreenOpenProvider.notifier).open();
+        c.read(diagnosticsOpenProvider.notifier).open();
+        c.read(otaScreenOpenProvider.notifier).open();
+        expect(c.read(diagnosticsOpenProvider), isFalse);
+        expect(c.read(otaScreenOpenProvider), isTrue);
+        expect(
+          c.read(settingsScreenOpenProvider),
+          isTrue,
+          reason: 'settings is the parent',
+        );
+        c.read(btScreenOpenProvider.notifier).open();
+        expect(c.read(otaScreenOpenProvider), isFalse);
+        expect(c.read(btScreenOpenProvider), isTrue);
+        c.read(licensesScreenOpenProvider.notifier).open();
+        expect(c.read(btScreenOpenProvider), isFalse);
+        expect(c.read(licensesScreenOpenProvider), isTrue);
+        c.read(appLauncherOpenProvider.notifier).open();
+        expect(c.read(licensesScreenOpenProvider), isFalse);
+        expect(c.read(settingsScreenOpenProvider), isFalse);
+        final open = [
+          settingsScreenOpenProvider,
+          appLauncherOpenProvider,
+          diagnosticsOpenProvider,
+          btScreenOpenProvider,
+          otaScreenOpenProvider,
+          licensesScreenOpenProvider,
+        ].where((p) => c.read(p)).length;
+        expect(open, 1, reason: 'never more than one sub-screen');
+      });
+    });
+
+    // Shows for ~3 s every time, not once per session.
+    test('mode in park hint fires again on each attempt', () {
+      withApp((async, c, v) {
+        v.setVehicleState(VehicleState.parked);
+        v.selectDriveMode(DriveMode.sport);
+        async.flushMicrotasks();
+        expect(c.read(vehicleProvider).hintModeInPark, isTrue);
+        expect(visible(c), contains(AlertKind.driveModeInPark));
+        async.elapse(const Duration(seconds: 6));
+        expect(c.read(vehicleProvider).hintModeInPark, isFalse);
+        v.selectDriveMode(DriveMode.eco);
+        async.flushMicrotasks();
+        expect(c.read(vehicleProvider).hintModeInPark, isTrue);
+        expect(
+          visible(c),
+          contains(AlertKind.driveModeInPark),
+          reason: 'fires again on every attempt',
+        );
+      });
+    });
+
+    test('nav mock fills the totals and nothing else for time', () {
+      withApp((async, c, v) {
+        v.setNavActive(true);
+        final s = c.read(vehicleProvider);
+        expect(s.navTotalDistance, '7.6 km');
+        expect(s.navTotalTime, '23 min');
+        v.setNavActive(false);
+        v.setNavDirection('Turn left onto Brigade Road');
+        expect(c.read(vehicleProvider).navTotalTime, '23 min');
+      });
+    });
+
+    test('battery health is a flag, not a percentage', () {
+      withApp((async, c, v) {
+        expect(c.read(vehicleProvider).batteryHealthGood, isTrue);
+        v.setBatteryHealth(false);
+        expect(c.read(vehicleProvider).batteryHealthGood, isFalse);
+      });
+    });
+
+    test('firmware, identity and network values live on VehicleData', () {
+      const v = VehicleData();
+      expect(v.firmwareVersions.map((e) => e.$1), [
+        'MoveOS',
+        'Vehicle Software',
+        'Vehicle Data Protocol',
+        'Dashboard',
+        'Body Control Module',
+        'Battery Management',
+        'Motor Controller',
+        'Handlebar Controller',
+        'Head Unit',
+        'Bluetooth',
+        'ABS',
+      ]);
+      expect(v.moveOsVersion, '4.6.0');
+      expect(v.vin, 'OLA•••••••2408');
+      expect(v.wifiMac, 'AA:BB:CC:DD:EE:FF');
+      expect(v.copyWith(moveOsVersion: '5.0.0').firmwareVersions.first, (
+        'MoveOS',
+        '5.0.0',
+      ));
+    });
+  });
+
+  group('widgets', () {
+    late ProviderContainer container;
+    VehicleNotifier v() => container.read(vehicleProvider.notifier);
+    Finder k(String id) => find.byKey(ValueKey(id));
+
+    Future<void> pumpApp(WidgetTester tester) async {
+      await tester.pumpWidget(const ProviderScope(child: OpenDashApp()));
+      await tester.pump();
+      container = ProviderScope.containerOf(
+        tester.element(find.byType(OpenDashApp)),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 500));
+      v().setLocked(false);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('hazard after a solo indicator blinks both arrows in phase', (
+      tester,
+    ) async {
+      var left = true, right = false;
+      late StateSetter set;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return Directionality(
+              textDirection: TextDirection.ltr,
+              child: Row(
+                children: [
+                  TurnArrow(
+                    key: const ValueKey('l'),
+                    on: left,
+                    left: true,
+                    hazard: left && right,
+                  ),
+                  TurnArrow(
+                    key: const ValueKey('r'),
+                    on: right,
+                    left: false,
+                    hazard: left && right,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+      bool lit(String id) =>
+          (tester
+                          .widget<CustomPaint>(
+                            find.descendant(
+                              of: k(id),
+                              matching: find.byType(CustomPaint),
+                            ),
+                          )
+                          .painter
+                      as dynamic)
+                  .lit
+              as bool;
+
+      await tester.pump(const Duration(milliseconds: 300));
+      set(() => left = false);
+      await tester.pump();
+      set(() {
+        left = true;
+        right = true;
+      });
+      await tester.pump();
+      for (final dt in [100, 200, 200, 200]) {
+        await tester.pump(Duration(milliseconds: dt));
+        expect(lit('l'), lit('r'), reason: 'arrows disagree at +$dt ms');
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(lit('l'), isTrue, reason: 'fresh cycle starts lit');
+      // Right stays on and hazard joins it: the running arrow restarts too.
+      set(() => left = false);
+      await tester.pump(const Duration(milliseconds: 450));
+      set(() => left = true);
+      await tester.pump();
+      for (final dt in [100, 200, 200, 200]) {
+        await tester.pump(Duration(milliseconds: dt));
+        expect(
+          lit('l'),
+          lit('r'),
+          reason: 'arrows disagree after joining at +$dt ms',
+        );
+      }
+      set(() {
+        left = false;
+        right = false;
+      });
+      await tester.pump();
+    });
+
+    testWidgets(
+      'status bar has no drive-mode chip; the ladder and accent carry the mode',
+      (tester) async {
+        await pumpApp(tester);
+        for (final state in [
+          VehicleState.ready,
+          VehicleState.riding,
+          VehicleState.parked,
+        ]) {
+          v().setVehicleState(state);
+          await settle(tester);
+          expect(k('status-mode'), findsNothing, reason: state.name);
+          for (final mode in DriveMode.values) {
+            expect(
+              find.descendant(
+                of: find.byType(StatusBar),
+                matching: find.text(mode.label),
+              ),
+              findsNothing,
+            );
+          }
+        }
+        v().selectDriveMode(DriveMode.sport);
+        await settle(tester);
+        expect(
+          find.text('Mode change applies when riding'),
+          findsWidgets,
+          reason: 'toast and the once-per-session hint',
+        );
+        v().setVehicleState(VehicleState.ready);
+        await settle(tester);
+        expect(
+          find.descendant(
+            of: find.byType(ModeLadder),
+            matching: find.text('SPORT'),
+          ),
+          findsOneWidget,
+        );
+        expect(container.read(accentProvider), DashColors.sport);
+      },
+    );
+
+    testWidgets(
+      'over an overlay the status bar stays behind the toolbar; a pull-down does not bring it',
+      (tester) async {
+        await pumpApp(tester);
+        await tester.tap(k('status-settings'));
+        await settle(tester);
+        expect(container.read(settingsScreenOpenProvider), isTrue);
+        await tester.drag(k('overlay-toolbar'), const Offset(0, 80));
+        await settle(tester);
+        expect(k('status-apps').hitTestable(), findsNothing);
+        expect(container.read(settingsScreenOpenProvider), isTrue);
+      },
+    );
+
+    testWidgets('nav bar shows the totals once with no separate eta', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      v().setNavActive(true);
+      await settle(tester);
+      expect(find.text('400 m'), findsOneWidget);
+      expect(find.text('7.6 km · 23 min'), findsOneWidget);
+      expect(find.text('23 min'), findsNothing);
+      expect(find.text('14 min'), findsNothing);
+    });
+
+    testWidgets(
+      'vehicle info reads health, firmware and identity from vehicle data',
+      (tester) async {
+        await pumpApp(tester);
+        container.read(settingsScreenOpenProvider.notifier).open();
+        await settle(tester);
+        await tester.tap(k('section-myScooter'));
+        await settle(tester);
+        await tester.ensureVisible(k('software-versions'));
+        await tester.tap(find.text('Software versions'));
+        await settle(tester);
+        final data = container.read(vehicleProvider);
+        for (final (label, value) in data.firmwareVersions) {
+          if (value.isEmpty) {
+            expect(find.text(label), findsNothing);
+            continue;
+          }
+          expect(find.text(label), findsOneWidget);
+          expect(find.text(value), findsWidgets);
+        }
+        // Identifiers show their last four until held.
+        expect(find.text(MaskedValueRow.mask(data.vin)), findsOneWidget);
+        expect(find.text(MaskedValueRow.mask(data.iccid)), findsOneWidget);
+        expect(find.text(data.vin), findsNothing);
+        expect(find.textContaining('96%'), findsNothing);
+        // BMS reports the SOH shortly after bind; pre-data
+        // the row shows '—'. Simulate the key arriving.
+        v().setBatteryHealth(true);
+        await settle(tester);
+        final status = tester.widget<Text>(k('soh-status'));
+        expect(status.data, 'Good');
+        expect(status.style!.color, DashColors.eco);
+        v().setBatteryHealth(false);
+        await settle(tester);
+        expect(tester.widget<Text>(k('soh-status')).data, 'Degraded');
+        expect(
+          tester.widget<Text>(k('soh-status')).style!.color,
+          DashColors.warning,
+        );
+        await tester.ensureVisible(k('soh-row'));
+        await tester.tap(k('soh-row'));
+        await settle(tester);
+        expect(
+          find.descendant(
+            of: k('soh-value'),
+            matching: find.text('Degraded'),
+            matchRoot: true,
+          ),
+          findsOneWidget,
+        );
+        expect(k('soh-description'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: k('soh-popup'),
+            matching: find.textContaining(RegExp(r'^\d+%$')),
+          ),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets('connectivity shows the network identity from vehicle data', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      container.read(settingsScreenOpenProvider.notifier).open();
+      await settle(tester);
+      await tester.tap(k('section-connectivity'));
+      await settle(tester);
+      expect(
+        find.text('Wi-Fi address (MAC)'),
+        findsNothing,
+        reason: 'folded under Details',
+      );
+      await tester.ensureVisible(k('fold-connectivity-details'));
+      await tester.tap(k('fold-connectivity-details'));
+      await settle(tester);
+      final data = container.read(vehicleProvider);
+      expect(find.text(data.wifiMac), findsOneWidget);
+      expect(find.text(data.ipAddress), findsOneWidget);
+      expect(find.text(data.btMac), findsOneWidget);
+    });
+  });
+}

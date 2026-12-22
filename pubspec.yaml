@@ -1,0 +1,60 @@
+name: ritdash_hmi
+description: RITDASH HMI V1.0 Beta - A premium, redesigned electric scooter HMI built on OpenDash.
+publish_to: 'none'
+version: 1.0.0-beta.0
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.0.0
+  grpc: ^5.2.0
+  shared_preferences: ^2.5.6
+
+  material_ui: ^1.11.0
+  jni: ^1.2.0
+  meta: ^1.19.0
+  qr: ^4.0.1
+  cryptography: ^2.7.0
+  crypto: ^3.0.6
+  file_picker: ^11.0.3
+  just_audio: ^0.10.5
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  fake_async: ^1.3.0
+  flutter_lints: ^6.0.0
+  pigeon: ^30.0.4
+  jnigen: ^1.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/diagnostics/fault_codes.json
+    - assets/fonts/OFL.txt
+    - assets/fonts/OFL-BarlowCondensed.txt
+    - assets/fonts/OFL-ChakraPetch.txt
+    - assets/logo/
+    - assets/sounds/
+    - assets/system/classic.odtheme
+    - assets/theme-migrations/
+  fonts:
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo-Variable.ttf
+    # Used by packs installed from the theme gallery, under the OFL.
+    - family: Barlow Condensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
+          weight: 600
+    # Used by packs installed from the theme gallery, under the OFL.
+    - family: Chakra Petch
+      fonts:
+        - asset: assets/fonts/ChakraPetch-Bold.ttf
+          weight: 700

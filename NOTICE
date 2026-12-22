@@ -1,0 +1,12 @@
+RITDASH HMI
+Copyright (C) 2026 Ritwik Dhawan (RITDASH project modifications/branding)
+
+This project is based on OpenDash (https://github.com/abhijithvijayan/opendash)
+and includes code from OpenDash contributors.
+
+OpenDash and this derivative work are licensed under the GNU General Public License v3.0 (GPL-3.0).
+See LICENSE for the full license text.
+
+RITDASH branding, logo, and RITDASH-specific modifications are part of the RITDASH project.
+Original OpenDash code remains credited to the OpenDash contributors.
+Required upstream copyright/license notices must be preserved.
