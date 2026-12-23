@@ -225,6 +225,10 @@ class DevicePlatformService implements PlatformService {
       await _invoke<bool>('openWifiPanel', {'fullPage': fullPage}) ?? false;
 
   @override
+  Future<bool> openAllFilesSettings() async =>
+      await _invoke<bool>('openAllFilesSettings') ?? false;
+
+  @override
   Future<bool> openNotificationAccessSettings() async =>
       await _invoke<bool>('openNotificationAccessSettings') ?? false;
 

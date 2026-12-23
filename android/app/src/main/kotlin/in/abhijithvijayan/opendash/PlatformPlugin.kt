@@ -184,6 +184,13 @@ class PlatformPlugin private constructor(
                 if (call.argument<Boolean>("fullPage") == true) openInOurTask(result, Intent(Settings.ACTION_WIFI_SETTINGS))
                 else if (Build.VERSION.SDK_INT >= 29) openInOurTask(result, Intent(Settings.Panel.ACTION_WIFI)) else result.success(false)
             "openUsageAccessSettings" -> openInOurTask(result, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            // All files access, for the Download folder the phone app uses.
+            "openAllFilesSettings" -> openInOurTask(
+                result,
+                if (Build.VERSION.SDK_INT >= 30)
+                    Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${activity.packageName}"))
+                else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")),
+            )
             "openAccessibilitySettings" -> openInOurTask(result, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             // OpenDash's own Back service, else the helper's (which carries
             // it: the rider never switches ours on then).

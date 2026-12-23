@@ -59,6 +59,30 @@ class _DocumentVaultScreenState extends ConsumerState<DocumentVaultScreen> {
     return i < 0 ? '' : path.substring(i).toLowerCase();
   }
 
+  static const _images = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'};
+
+  /// A picture opens in the app, where it can be zoomed and closed; anything
+  /// else goes to Android's own viewer.
+  Future<void> _openDocument(BuildContext context, VaultDocument d) async {
+    if (_images.contains(_extension(d.path))) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        barrierColor: const Color(0xE6000000),
+        builder: (_) => _ImageViewer(path: d.path, name: d.name),
+      );
+      return;
+    }
+    final ok = await openLocalFile(d.path);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('No app is available to open this file.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(uiThemeProvider);
@@ -203,20 +227,7 @@ class _DocumentVaultScreenState extends ConsumerState<DocumentVaultScreen> {
                                 _selected.add(d.id);
                               }
                             }),
-                            onOpen: () async {
-                              final ok = await openLocalFile(d.path);
-                              if (!ok && context.mounted) {
-                                ScaffoldMessenger.maybeOf(
-                                  context,
-                                )?.showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'No app is available to open this file.',
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
+                            onOpen: () => _openDocument(context, d),
                           );
                         },
                       ),
@@ -475,6 +486,125 @@ class _DocumentCard extends StatelessWidget {
       document.isImage ? Icons.image_rounded : Icons.description_rounded,
       size: 52,
       color: theme.ash,
+    ),
+  );
+}
+
+/// A picture from the vault, full screen, with pinch or button zoom and a
+/// way out that is always there.
+class _ImageViewer extends StatefulWidget {
+  const _ImageViewer({required this.path, required this.name});
+  final String path;
+  final String name;
+
+  @override
+  State<_ImageViewer> createState() => _ImageViewerState();
+}
+
+class _ImageViewerState extends State<_ImageViewer> {
+  final _controller = TransformationController();
+  static const _min = 0.5, _max = 6.0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _zoom(double by) {
+    final now = _controller.value.getMaxScaleOnAxis();
+    final next = (now * by).clamp(_min, _max);
+    _controller.value = Matrix4.diagonal3Values(next, next, 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      insetPadding: const EdgeInsets.all(12),
+      backgroundColor: const Color(0xFF0B0612),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: Color(0xFFFF5FC8), width: 2),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DashText.value(20, color: const Color(0xFFF8F1FF)),
+                  ),
+                ),
+                _ZoomKey(
+                  id: 'image-zoom-out',
+                  icon: Icons.remove_rounded,
+                  onTap: () => _zoom(1 / 1.4),
+                ),
+                _ZoomKey(
+                  id: 'image-zoom-in',
+                  icon: Icons.add_rounded,
+                  onTap: () => _zoom(1.4),
+                ),
+                _ZoomKey(
+                  id: 'image-viewer-exit',
+                  icon: Icons.close_rounded,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ClipRect(
+              child: InteractiveViewer(
+                transformationController: _controller,
+                minScale: _min,
+                maxScale: _max,
+                child: Center(
+                  child: Image.file(
+                    File(widget.path),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => Text(
+                      'This picture cannot be shown.',
+                      style: DashText.value(20, color: const Color(0xFFF8F1FF)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZoomKey extends StatelessWidget {
+  const _ZoomKey({required this.id, required this.icon, required this.onTap});
+  final String id;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    key: ValueKey(id),
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Container(
+      width: 56,
+      height: 48,
+      margin: const EdgeInsets.only(left: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A1A3E),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0x66FF5FC8)),
+      ),
+      child: Icon(icon, color: const Color(0xFFF8F1FF), size: 26),
     ),
   );
 }

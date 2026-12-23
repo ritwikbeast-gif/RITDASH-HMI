@@ -7,7 +7,9 @@ import '../../../theme/typography.dart';
 import '../widgets.dart';
 import 'general_section.dart' show ShortcutChoiceSection;
 import '../../../state/active_theme.dart';
+import '../../../state/apps_state.dart' show appManagerProvider;
 import '../../../state/auto_brightness.dart';
+import '../../../ritdash/downloads_import.dart';
 import '../../../state/theme_state.dart';
 import '../../../state/toast_state.dart';
 import '../../../state/wallpaper_state.dart';
@@ -173,6 +175,7 @@ class _WallpaperButtons extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wallpaper = ref.watch(customWallpaperProvider);
     final darken = ref.watch(wallpaperDarkenProvider);
+    final fromPhone = ref.watch(downloadsWallpapersProvider).value ?? [];
     final ownPicture = ref.watch(
       activeSkinProvider.select((s) => s.ownPicture),
     );
@@ -212,6 +215,56 @@ class _WallpaperButtons extends ConsumerWidget {
                 style: DashText.caption(20, color: DashColors.ash),
               ),
           ],
+        ),
+        // Pictures the phone app put in Download/RITDASH/Wallpapers.
+        if (fromPhone.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Pictures sent from your phone',
+            style: DashText.caption(20, color: DashColors.ash),
+          ),
+          const SizedBox(height: 6),
+          for (final f in fromPhone)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      f.uri.pathSegments.last,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashText.caption(20, color: DashColors.bone),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  PrimaryButton(
+                    'Use',
+                    key: ValueKey(
+                      'phone-wallpaper-${f.uri.pathSegments.last}',
+                    ),
+                    onTap: () async {
+                      final ok = await ref
+                          .read(customWallpaperProvider.notifier)
+                          .set(f.path);
+                      if (ok) {
+                        ref
+                            .read(toastProvider.notifier)
+                            .show('Wallpaper set');
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 8),
+        PrimaryButton(
+          'Allow files access',
+          key: const ValueKey('wallpaper-files-access'),
+          onTap: () => ref
+              .read(appManagerProvider.notifier)
+              .openSystemPage('all_files', 'Files access'),
         ),
         // A bright picture can wash the words out: fade it to the dark side.
         if (wallpaper != null)

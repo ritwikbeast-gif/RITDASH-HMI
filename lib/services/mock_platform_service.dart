@@ -95,6 +95,12 @@ class MockPlatformService implements PlatformService {
   }
 
   @override
+  Future<bool> openAllFilesSettings() async {
+    systemPages.add('all_files');
+    return true;
+  }
+
+  @override
   Future<bool> openHotspotSettings() async {
     systemPages.add('hotspot');
     return true;

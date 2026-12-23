@@ -24,8 +24,8 @@ project), at:
 - `build/app/outputs/flutter-apk/RITDASH-HMI-V1.0-BETA.apk`
 - `deliverables/RITDASH-HMI-V1.0-BETA.apk`
 
-- SHA-256: `92F37ED4B102442126842C6A3C5F8F789FBC64691A25200DA75CDA01B4797D40`
-- Size: `225036439` bytes
+- SHA-256: `21EC848EE6E5DC3DB0CB429A06C962FEAD6A74130129B20C660195D8571EDBA6`
+- Size: `76748955` bytes
 - `aapt dump badging`: `in.abhijithvijayan.opendash`, versionName
   `1.0.0-beta.0`, label `RITDASH HMI`, minSdk 24, targetSdk 36
 

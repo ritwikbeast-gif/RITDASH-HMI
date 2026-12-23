@@ -33,6 +33,7 @@ import 'screens/dashboard/dashboard_screen.dart';
 import 'ritdash/internal_apps.dart';
 import 'ritdash/offline_themes.dart';
 import 'ritdash/hmi_link.dart' show hmiScreenKey;
+import 'ritdash/downloads_import.dart';
 import 'screens/apps/apps_sheet.dart';
 import 'screens/apps/app_placeholder_screen.dart';
 import 'screens/ritdash/document_vault_screen.dart';
@@ -1357,6 +1358,8 @@ class _Root extends ConsumerWidget {
               const ThemeOfferCard(),
               const CompanionSetupCover(),
               const CompanionUpdatingCover(),
+              // Music, documents and pictures the phone app put in Download.
+              const DownloadsImport(),
               // RITDASH: the terms prompt is auto-accepted. Safety/vehicle
               // prompts stay.
               const StorageWarningCard(),

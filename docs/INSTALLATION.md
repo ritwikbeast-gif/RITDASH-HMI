@@ -4,7 +4,7 @@
 
 - `deliverables/RITDASH-HMI-V1.0-BETA.apk`
 - `build/app/outputs/flutter-apk/RITDASH-HMI-V1.0-BETA.apk`
-- SHA-256: `92F37ED4B102442126842C6A3C5F8F789FBC64691A25200DA75CDA01B4797D40`
+- SHA-256: `21EC848EE6E5DC3DB0CB429A06C962FEAD6A74130129B20C660195D8571EDBA6`
 - Package: `in.abhijithvijayan.opendash` (same as OpenDash-based builds, so it
   can replace one and keep its data)
 - Signed with the Android **debug** key. There is no release key.

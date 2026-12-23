@@ -1735,6 +1735,7 @@ class AppManagerNotifier extends Notifier<Map<String, AppStatus>> {
     final platform = ref.read(platformServiceProvider);
     final (method, open) = switch (page) {
       'hotspot' => ('openHotspotSettings', platform.openHotspotSettings),
+      'all_files' => ('openAllFilesSettings', platform.openAllFilesSettings),
       'usage_access' => (
         'openUsageAccessSettings',
         platform.openUsageAccessSettings,
